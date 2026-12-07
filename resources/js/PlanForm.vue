@@ -122,7 +122,7 @@ async function save(): Promise<void> {
             <select v-model="scope" :disabled="busy || plan.state === 'ended'">
                 <option v-if="occurrence && !occurrence.paid_at" value="one">Somente esta ocorrência (preserva o plano)</option>
                 <option v-if="occurrence" value="future">{{ existingMultiPlan ? 'Desta sequência em diante (valores somente futuros)' : 'A partir desta ocorrência (preserva baixas)' }}</option>
-                <option value="all">{{ existingMultiPlan ? 'Plano inteiro (valores somente futuros)' : 'Todo o plano (preserva baixas)' }}</option>
+                <option value="all">{{ existingMultiPlan ? 'Plano inteiro (datas e valores futuros)' : 'Todo o plano (preserva baixas)' }}</option>
             </select>
         </label>
         <p v-if="occurrence?.paid_at" class="text-xs leading-relaxed text-slate-500">
@@ -132,7 +132,11 @@ async function save(): Promise<void> {
         <p v-if="historicalFinancialFieldsReadonly" id="historical-financial-help" class="text-xs leading-relaxed text-slate-500">
             Valores e vencimentos de hoje ou anteriores são preservados; somente futuros podem ser alterados em parcelas e recorrências.
             Descrição, categoria, competência e prioridade continuam editáveis nesta ocorrência.
+            Para mudar o primeiro vencimento do plano e reorganizar parcelas futuras, escolha “Plano inteiro” em “Aplicar alterações a”.
             A data local do navegador orienta este bloqueio; a data do servidor é a referência definitiva para a validação.
+        </p>
+        <p v-if="existingMultiPlan && scope === 'one'" class="text-xs leading-relaxed text-slate-500">
+            Este escopo altera somente a parcela selecionada. Para alterar o primeiro vencimento e reorganizar as parcelas futuras do plano, escolha “Plano inteiro” em “Aplicar alterações a”.
         </p>
         <p v-if="existingMultiPlan && scope !== 'one'" class="text-xs leading-relaxed text-slate-500">
             Alterações de valor e condições financeiras afetam somente ocorrências com vencimento estritamente posterior a hoje.

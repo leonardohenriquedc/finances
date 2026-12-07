@@ -277,6 +277,40 @@ class FinancialApiTest extends TestCase
         $this->assertSame(['100.00', '200.00', '200.00'], $plan->occurrences()->orderBy('sequence')->pluck('amount')->all());
     }
 
+    public function test_installment_plan_edit_can_change_first_due_date_and_reprojects_future_installments(): void
+    {
+        $user = User::factory()->create();
+        $plan = $this->plan($user, [
+            'kind' => 'installment', 'installment_count' => 3,
+            'first_due_date' => '2026-01-20', 'frequency' => 'monthly',
+        ]);
+        $this->actingAs($user);
+
+        $this->putJson('/api/v1/plans/'.$plan->id, ['first_due_date' => '2026-02-10'])
+            ->assertOk()->assertJsonPath('data.first_due_date', '2026-02-10');
+
+        $this->assertSame(['2026-02-10', '2026-03-10', '2026-04-10'], $plan->occurrences()
+            ->where('is_deleted', false)->orderBy('sequence')->pluck('due_date')->map(fn ($date): string => substr($date, 0, 10))->all());
+    }
+
+    public function test_future_installment_due_date_can_be_changed_without_changing_plan_base_date(): void
+    {
+        $user = User::factory()->create();
+        $plan = $this->plan($user, [
+            'kind' => 'installment', 'installment_count' => 3,
+            'first_due_date' => '2026-01-20', 'frequency' => 'monthly',
+        ]);
+        $occurrence = $plan->occurrences()->where('sequence', 2)->sole();
+        $this->actingAs($user);
+
+        $this->patchJson('/api/v1/occurrences/'.$occurrence->id, ['due_date' => '2026-03-25'])
+            ->assertOk()->assertJsonPath('data.due_date', '2026-03-25');
+
+        $this->assertSame('2026-01-20', $plan->fresh()->first_due_date->toDateString());
+        $this->assertSame('2026-03-25', $occurrence->fresh()->due_date->toDateString());
+        $this->assertTrue($occurrence->fresh()->is_override);
+    }
+
     public function test_future_plan_edit_rejects_a_foreign_anchor_with_422_without_mutation(): void
     {
         $user = User::factory()->create();
